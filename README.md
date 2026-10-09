@@ -10,7 +10,7 @@ candidate is chosen), the results do not change and Return/↑/↓/Esc go to the
 
 ## What each part does
 
-**Apps.** Scans `/Applications`, `/System/Applications`, `~/Applications` (each one folder deep) and Finder,
+**Apps.** Scans `/Applications`, `/System/Applications`, `~/Applications`, `/System/Library/CoreServices/Applications` (Keychain Access and other system tools; each one folder deep) and Finder,
 and rescans when FSEvents reports a change there. An app matches by its display name, bundle name, file name,
 and Traditional Chinese name when the app ships one (`系統設定` finds System Settings). Matching is a
 case-insensitive subsequence with bonuses for word starts and consecutive letters (`vsc` → Visual Studio Code).
@@ -74,19 +74,19 @@ list; the `Launcher` executable only composes them and owns the hotkeys, the pan
 
 ## Performance
 
-Measured on an Apple Silicon Mac (2560×1664 Retina), release build, 123 installed apps.
+Measured on an Apple Silicon Mac (2560×1664 Retina), release build, 133 installed apps.
 
 Per keystroke, without drawing (`launcher-bench`, median):
 
 | Work | Time |
 |---|---|
-| search all apps + math, 1 letter | 208 µs |
-| search all apps + math, 3+ letters | 55–68 µs |
+| search all apps + math, 1 letter | 233 µs |
+| search all apps + math, 3+ letters | 64–74 µs |
 | evaluate `sqrt(2)*(3+4)^2/7` | 2.7 µs |
 | clipboard poll, nothing new | 0.8 µs |
 | clipboard poll, new text (200 kept) | 128 µs |
 | list or filter 200 clipboard texts | 216–269 µs |
-| scan the app folders (launch and on change, off the main thread after launch) | 41 ms |
+| scan the app folders (launch and on change, off the main thread after launch) | 45 ms |
 
 In the app (`LAUNCHER_BENCH=1 ~/Applications/Launcher.app/Contents/MacOS/Launcher`), through the panel's draw:
 

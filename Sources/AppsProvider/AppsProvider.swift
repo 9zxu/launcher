@@ -17,8 +17,10 @@ public final class AppsProvider: Provider {
     private var stream: FSEventStreamRef?
 
     public static var defaultRoots: [String] {
+        // CoreServices/Applications holds system tools outside /Applications since macOS 15
+        // (Keychain Access, Archive Utility, Directory Utility, ...).
         ["/Applications", "/System/Applications", NSHomeDirectory() + "/Applications",
-         "/System/Library/CoreServices/Finder.app"]
+         "/System/Library/CoreServices/Applications", "/System/Library/CoreServices/Finder.app"]
     }
 
     public init(roots: [String] = AppsProvider.defaultRoots) {
