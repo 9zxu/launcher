@@ -28,6 +28,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         model.ranker = Ranker(url: Ranker.defaultURL)
         model.onActivate = { [weak self] item in self?.activate(item) }
         model.onCancel = { [weak self] in self?.hide() }
+        model.onSave = { [weak self] item in
+            self?.hide()
+            item.save?()
+        }
 
         searchMode = Mode(name: "Search", placeholder: "Apps, math, window placement", providers: [
             CalcProvider(),
@@ -36,7 +40,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             ShellCommands(delegate: self),
         ])
         clipboardMode = Mode(name: "Clipboard", placeholder: "Clipboard history", providers: [
-            ClipboardProvider(history: history, paste: Self.pasteIfAllowed),
+            ClipboardProvider(history: history, paste: Self.pasteIfAllowed,
+                              save: { [weak self] in self?.saveImage($0) }),
         ], order: .asGiven, limit: history.maxTexts + 100)
 
         apps.startWatching()
@@ -49,6 +54,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         host.sizingOptions = [.preferredContentSize]
         panel = LauncherPanel(contentViewController: host)
         panel.delegate = self
+        panel.onSave = { [weak self] in self?.model.save() ?? false }
         // Grow or shrink downward, keeping the top edge fixed.
         sizeObserver = host.observe(\.preferredContentSize, options: [.new]) { [weak self] _, _ in
             DispatchQueue.main.async { self?.fit() }
@@ -114,6 +120,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { item.perform() }
     }
 
+    /// ⌘S on an image: into the folder Finder would use when Finder was frontmost, else Downloads,
+    /// then shown in Finder. A beep means ⌘S does not work there: Finder shows no folder (Recents, a
+    /// search), Automation access is denied, or the folder cannot be written to. Nothing goes elsewhere
+    /// instead. Off the main thread, since asking Finder can wait for it or for the user.
+    private func saveImage(_ entry: ClipboardHistory.Entry) {
+        let fromFinder = previousApp?.bundleIdentifier == "com.apple.finder"
+        DispatchQueue.global(qos: .userInitiated).async {
+            let dir = fromFinder ? FinderFolder.insertionLocation(timeout: 1)
+                                 : FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first
+            let url = dir.flatMap { try? ClipboardHistory.write(entry, to: $0) }
+            DispatchQueue.main.async {
+                if let url { NSWorkspace.shared.activateFileViewerSelecting([url]) } else { NSSound.beep() }
+            }
+        }
+    }
+
     func windowDidResignKey(_ note: Notification) {
         hide()
     }
@@ -145,5 +167,17 @@ final class LauncherPanel: NSPanel {
         hidesOnDeactivate = false
     }
 
+    /// ⌘S; returns whether the selected item could be saved.
+    var onSave: () -> Bool = { false }
+
     override var canBecomeKey: Bool { true }
+
+    // By key code rather than character, so ⌘S also works while 注音 is the input source.
+    override func performKeyEquivalent(with e: NSEvent) -> Bool {
+        if e.keyCode == 1 /* kVK_ANSI_S */, e.modifierFlags.intersection([.command, .shift, .option, .control]) == .command,
+           onSave() {
+            return true
+        }
+        return super.performKeyEquivalent(with: e)
+    }
 }

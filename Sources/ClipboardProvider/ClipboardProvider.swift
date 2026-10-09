@@ -3,15 +3,20 @@ import ClipboardCore
 import LauncherCore
 
 /// Clipboard history as rows, newest first. A query keeps texts that contain it (case-insensitive);
-/// "image" or "圖" keeps images. Choosing a row puts it back on the clipboard and pastes it.
+/// "image" or "圖" keeps images. Choosing a row puts it back on the clipboard and pastes it;
+/// ⌘S on an image row hands it to `save`.
 public final class ClipboardProvider: Provider {
     let history: ClipboardHistory
     /// Called after the entry is on the clipboard; the launcher sends ⌘V from here.
     let paste: () -> Void
+    /// The ⌘S action of image rows; without it images cannot be saved from the list.
+    let save: ((ClipboardHistory.Entry) -> Void)?
 
-    public init(history: ClipboardHistory, paste: @escaping () -> Void = Paste.commandV) {
+    public init(history: ClipboardHistory, paste: @escaping () -> Void = Paste.commandV,
+                save: ((ClipboardHistory.Entry) -> Void)? = nil) {
         self.history = history
         self.paste = paste
+        self.save = save
     }
 
     public func items(for query: String) -> [Item] {
@@ -32,7 +37,13 @@ public final class ClipboardProvider: Provider {
             }
             var sub = Self.ago(e.date, now: now)
             if let app = e.app { sub += "  ·  " + app }
-            return Item(id: "clip:\(e.id)", title: title, subtitle: sub, icon: icon, remember: false) { [history, paste] in
+            var saveImage: (() -> Void)?
+            if case .image = e.content, let save {
+                saveImage = { save(e) }
+                sub += "  ·  ⌘S save"
+            }
+            return Item(id: "clip:\(e.id)", title: title, subtitle: sub, icon: icon, remember: false,
+                        save: saveImage) { [history, paste] in
                 history.copyToPasteboard(e)
                 paste()
             }

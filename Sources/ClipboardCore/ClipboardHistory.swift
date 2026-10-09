@@ -116,6 +116,31 @@ public final class ClipboardHistory {
         }
     }
 
+    /// Writes an image entry's original bytes to `dir` as "Clipboard <date> at <time>.<ext>", adding
+    /// " 2", " 3"… instead of replacing an existing file. Returns nil for text entries.
+    public static func write(_ entry: Entry, to dir: URL, now: Date = Date()) throws -> URL? {
+        guard case .image(let data, let type, _, _) = entry.content else { return nil }
+        let ext = switch type {
+        case .png: "png"
+        case .tiff: "tiff"
+        default: "jpg"
+        }
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "yyyy-MM-dd 'at' HH.mm.ss"
+        let base = "Clipboard " + f.string(from: now)
+        for n in 1...999 {
+            let url = dir.appendingPathComponent(n == 1 ? "\(base).\(ext)" : "\(base) \(n).\(ext)")
+            do {
+                try data.write(to: url, options: .withoutOverwriting)
+                return url
+            } catch CocoaError.fileWriteFileExists {
+                continue
+            }
+        }
+        throw CocoaError(.fileWriteFileExists)
+    }
+
     public var imageBytes: Int {
         entries.reduce(0) { if case .image = $1.content { $0 + $1.bytes } else { $0 } }
     }

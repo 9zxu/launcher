@@ -10,6 +10,7 @@ final class LauncherModel: ObservableObject {
     private(set) var query = ""
     var ranker: Ranker?
     var onActivate: (Item) -> Void = { _ in }
+    var onSave: (Item) -> Void = { _ in }
     var onCancel: () -> Void = {}
     weak var field: NSTextField?
 
@@ -36,6 +37,13 @@ final class LauncherModel: ObservableObject {
         let i = index ?? selected
         guard items.indices.contains(i) else { return }
         onActivate(items[i])
+    }
+
+    /// ⌘S: saves the selected item if it can be saved. Returns whether it could.
+    func save() -> Bool {
+        guard items.indices.contains(selected), items[selected].save != nil else { return false }
+        onSave(items[selected])
+        return true
     }
 
     func focus() {

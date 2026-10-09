@@ -23,15 +23,18 @@ public struct Item: Identifiable {
     public var remember: Bool
     /// Runs after the panel has closed, so keyboard focus is back in the app the user came from.
     public var perform: () -> Void
+    /// The ⌘S action, for items that can be saved as a file. Also runs after the panel has closed.
+    public var save: (() -> Void)?
 
     public init(id: String, title: String, subtitle: String = "", icon: Icon = .none, score: Double = 0,
-                remember: Bool = true, perform: @escaping () -> Void) {
+                remember: Bool = true, save: (() -> Void)? = nil, perform: @escaping () -> Void) {
         self.id = id
         self.title = title
         self.subtitle = subtitle
         self.icon = icon
         self.score = score
         self.remember = remember
+        self.save = save
         self.perform = perform
     }
 }

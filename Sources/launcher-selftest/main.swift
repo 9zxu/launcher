@@ -191,6 +191,29 @@ do {
     h.poll(app: nil)
     check(texts().first == "three", "pasted entry moves to top")
     check(ClipboardProvider.preview("  a   b \n\n c\n") == "a b  (+1 lines)", "preview")
+
+    // ⌘S: only image rows can be saved, and only when a save action is given.
+    check(provider.items(for: "").allSatisfy { $0.save == nil }, "no save action without a handler")
+    var saved: [ClipboardHistory.Entry] = []
+    let saving = ClipboardProvider(history: h, paste: {}, save: { saved.append($0) })
+    let rows = saving.items(for: "")
+    check(rows.allSatisfy { ($0.save != nil) == $0.title.hasPrefix("Image") }, "save only on image rows")
+    rows.first { $0.save != nil }?.save?()
+    check(saved.count == 1, "save hands over the entry")
+
+    // Writing keeps the original bytes and never replaces an existing file.
+    let dir = FileManager.default.temporaryDirectory.appendingPathComponent("launcher-selftest-\(getpid())")
+    try! FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: dir) }
+    let when = Date(timeIntervalSince1970: 0)
+    let pngEntry = h.entries.first { if case .image = $0.content { true } else { false } }!
+    let a = try! ClipboardHistory.write(pngEntry, to: dir, now: when)!
+    let b = try! ClipboardHistory.write(pngEntry, to: dir, now: when)!
+    guard case .image(let pngBytes, _, _, _) = pngEntry.content else { exit(1) }
+    check(a.pathExtension == "png" && (try? Data(contentsOf: a)) == pngBytes, "written file has original bytes")
+    check(a != b && b.lastPathComponent.hasSuffix(" 2.png"), "second write numbered: \(b.lastPathComponent)")
+    let textEntry = h.entries.first { if case .text = $0.content { true } else { false } }!
+    check((try? ClipboardHistory.write(textEntry, to: dir)) == .some(nil), "text entries not written")
 }
 
 print(failures == 0 ? "all checks passed" : "\(failures) failed")
