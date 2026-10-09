@@ -54,10 +54,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             DispatchQueue.main.async { self?.fit() }
         }
 
-        hotkeys = [
-            Hotkey(.space, .command) { [weak self] in self?.toggle(self?.searchMode) },
-            Hotkey(.v, [.command, .shift]) { [weak self] in self?.toggle(self?.clipboardMode) },
-        ].compactMap { $0 }
+        var taken: [String] = []
+        for (key, mods, name, mode) in [(Hotkey.Key.space, Hotkey.Modifiers.command, "⌘Space", searchMode!),
+                                        (.v, [.command, .shift], "⌘⇧V", clipboardMode!)] {
+            if let h = Hotkey(key, mods, action: { [weak self] in self?.toggle(mode) }) { hotkeys.append(h) } else { taken.append(name) }
+        }
+        // Launched from Finder or at login, stderr goes nowhere, so say it on screen.
+        if !taken.isEmpty {
+            let alert = NSAlert()
+            alert.messageText = "Launcher could not register \(taken.joined(separator: " and "))"
+            alert.informativeText = "Quit and reopen Launcher to try again."
+            NSApp.activate(ignoringOtherApps: true)
+            alert.runModal()
+        }
 
         if ProcessInfo.processInfo.environment["LAUNCHER_BENCH"] != nil {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) { PanelBench.run(self) }

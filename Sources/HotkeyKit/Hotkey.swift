@@ -2,7 +2,8 @@ import Carbon.HIToolbox
 
 /// A global hotkey through Carbon's RegisterEventHotKey, which needs no privacy permission
 /// (unlike an event tap). The key is consumed: the frontmost app does not see it.
-/// Registration fails when another app already holds the same combination.
+/// Registration does not reliably report another app holding the same combination: it succeeded while
+/// Clipy held ⌘⇧V. Free the combination in the other app first.
 public final class Hotkey {
     public struct Modifiers: OptionSet {
         public let rawValue: UInt32
