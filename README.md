@@ -28,7 +28,8 @@ so macOS does the layout. Apps without a standard Window menu do not have these 
 Titles are matched in English; the halves and Fill are also found by their default fn⌃ shortcut.
 
 **Clipboard.** Polls the pasteboard's change count every 0.5 s (macOS has no change notification).
-Text is kept when present; otherwise PNG, JPEG or TIFF bytes. At most 200 texts and 64 MB of images.
+Text is kept when present; otherwise PNG, JPEG or TIFF bytes. So an image copied together with a string
+is recorded as the string (copying an image file in Finder records its name). At most 200 texts and 64 MB of images.
 Anything marked `org.nspasteboard.ConcealedType` or `org.nspasteboard.TransientType` (password managers, see
 nspasteboard.org) is never recorded. History lives in memory only: it is never written to disk and is gone
 when Launcher quits or the Mac restarts. Return puts the entry back on the clipboard and sends ⌘V.
@@ -97,5 +98,5 @@ In the app (`LAUNCHER_BENCH=1 ~/Applications/Launcher.app/Contents/MacOS/Launche
 | keystroke + redraw, warm | 6.2 ms | 14.1 ms | 15.6 ms |
 
 Warm keystrokes stay within one 60 Hz frame (16.7 ms). The first time each icon or row layout is drawn
-costs more. A `sample` of the keystroke loop shows the main thread mostly waiting, with the busy time spread
-across SwiftUI's attribute graph and no single hot spot.
+costs more. A `sample` of the keystroke loop shows no single hot frame: the samples are spread across
+SwiftUI's AttributeGraph and SwiftUICore.
