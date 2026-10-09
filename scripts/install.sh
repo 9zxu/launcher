@@ -2,7 +2,7 @@
 # Build Launcher.app and install it to ~/Applications, then launch it.
 # Window commands and paste-after-choosing need Accessibility. macOS ties that grant to the code
 # signature: with an ad-hoc signature every reinstall may drop it. A stable identity keeps it: SIGN_ID if
-# set, else the self-signed "todobar-dev" identity when the keychain has it, else ad-hoc.
+# set, else the self-signed "me-dev" identity when the keychain has it, else ad-hoc.
 set -e
 cd "$(dirname "$0")/.."
 
@@ -30,8 +30,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 </dict>
 </plist>
 PLIST
-if [ -z "$SIGN_ID" ] && security find-identity -p codesigning | grep -q '"todobar-dev"'; then
-  SIGN_ID=todobar-dev
+if [ -z "$SIGN_ID" ] && security find-identity -p codesigning | grep -q '"me-dev"'; then
+  SIGN_ID=me-dev
 fi
 codesign -s "${SIGN_ID:--}" --force "$APP"
 open "$APP"
