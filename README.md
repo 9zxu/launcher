@@ -50,7 +50,7 @@ Needs only the Xcode Command Line Tools.
 - Window placement and paste-after-choosing need System Settings › Privacy & Security › **Accessibility**.
   Without it, choosing a clipboard entry still puts it on the clipboard for a manual ⌘V.
   The grant is tied to the code signature, and the default ad-hoc signature changes on every build,
-  so set `SIGN_ID` to a stable signing identity before reinstalling.
+  so the install script signs with `SIGN_ID`, else the `todobar-dev` identity when the keychain has it.
 
 Hotkeys use Carbon `RegisterEventHotKey`, which needs no permission.
 
