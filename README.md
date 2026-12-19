@@ -50,7 +50,13 @@ Supported Functions: `sqrt abs ln log log2 sin cos tan floor ceil round`.
 
 ## Installation
 
-Requires macOS 14+ (window tiling needs macOS 15) and the Xcode Command Line Tools.
+Requires macOS 14+ (window tiling needs macOS 15).
+
+```sh
+brew install --cask 9zxu/tap/launcher
+```
+
+Or build from source (needs the Xcode Command Line Tools):
 
 ```sh
 scripts/install.sh
@@ -59,6 +65,7 @@ scripts/install.sh
 Then:
 - Free `Cmd + Space`: turn off Spotlight's shortcut in System Settings › Keyboard › Keyboard Shortcuts › Spotlight.
 - Grant **Accessibility** in System Settings › Privacy & Security, needed for window tiling and pasting a clipboard entry.
+  The Homebrew build is ad-hoc signed, so macOS may drop this grant after each upgrade; grant it again if tiling stops working.
 
 ## License
 
