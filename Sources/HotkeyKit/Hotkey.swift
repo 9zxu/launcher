@@ -16,6 +16,8 @@ public final class Hotkey {
 
     public enum Key: UInt32 {
         case space = 49 // kVK_Space
+        case c = 8 // kVK_ANSI_C
+        case d = 2 // kVK_ANSI_D
         case v = 9 // kVK_ANSI_V
         case tab = 48 // kVK_Tab
         case escape = 53 // kVK_Escape
